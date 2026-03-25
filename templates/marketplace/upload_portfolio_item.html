@@ -1,0 +1,100 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="soft-box p-4">
+            <h3 class="section-title mb-3">Upload Portfolio Item</h3>
+
+            <p class="muted-small mb-4">
+                Provider: {{ provider.display_name }}
+            </p>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Media Type</label>
+                    {{ form.media_type }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Choose File</label>
+                    {{ form.media }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Caption</label>
+                    {{ form.caption }}
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        Upload Portfolio Item
+                    </button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                        Back to Dashboard
+                    </a>
+                </div>
+            </form>
+
+            {% if form.errors %}
+                <div class="alert alert-danger mt-3 mb-0">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="soft-box p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h4 class="section-title mb-0">My Portfolio</h4>
+                <span class="badge bg-primary">
+                    {{ portfolio_items|length }} item{{ portfolio_items|length|pluralize }}
+                </span>
+            </div>
+
+            {% if portfolio_items %}
+                <div class="row g-3">
+                    {% for item in portfolio_items %}
+                    <div class="col-md-6">
+                        <div class="provider-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>{{ item.get_media_type_display }}</strong>
+                                <small class="text-muted">{{ item.uploaded_at }}</small>
+                            </div>
+
+                            {% if item.media_type == "PHOTO" %}
+                                <img src="{{ item.media.url }}" class="img-fluid rounded mb-3" alt="Portfolio item">
+                            {% else %}
+                                <div class="mb-3">
+                                    <a href="{{ item.media.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        View Video
+                                    </a>
+                                </div>
+                            {% endif %}
+
+                            <p class="mb-3">
+                                {{ item.caption|default:"No caption provided." }}
+                            </p>
+
+                            <form method="POST" action="{% url 'delete_portfolio_item' item.id %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-danger" type="submit">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">
+                    No portfolio items uploaded yet.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

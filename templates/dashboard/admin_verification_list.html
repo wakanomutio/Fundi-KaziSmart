@@ -1,0 +1,50 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="bg-white p-4 rounded shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Pending Provider Verifications</h3>
+    </div>
+
+    {% if providers %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Provider Name</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Updated</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for provider in providers %}
+                    <tr>
+                        <td>{{ provider.id }}</td>
+                        <td>{{ provider.display_name }}</td>
+                        <td>{{ provider.provider_type }}</td>
+                        <td>
+                            <span class="badge bg-warning text-dark">
+                                {{ provider.status }}
+                            </span>
+                        </td>
+                        <td>{{ provider.updated_at }}</td>
+                        <td>
+                            <a href="{% url 'admin_verify_provider' provider.id %}" class="btn btn-sm btn-primary">
+                                Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info mb-0">
+            No pending providers at the moment.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

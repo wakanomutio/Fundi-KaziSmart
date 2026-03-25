@@ -1,0 +1,398 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="bg-white p-4 rounded shadow-sm mb-4">
+    <h2 class="mb-2">Dashboard</h2>
+    <p class="text-muted mb-0">
+        Welcome, {{ request.user.username }} |
+        Role: {{ role }}
+    </p>
+</div>
+
+{% if role == "HOMEOWNER" %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Total Bookings</h6>
+            <h3>{{ total_bookings }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Accepted</h6>
+            <h3>{{ accepted_count }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Completed</h6>
+            <h3>{{ completed_count }}</h3>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if role == "PROVIDER" %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Total Requests</h6>
+            <h3>{{ total_bookings }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Pending</h6>
+            <h3>{{ pending_count }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="bg-white p-3 rounded shadow-sm text-center">
+            <h6>Completed</h6>
+            <h3>{{ completed_count }}</h3>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if role == "HOMEOWNER" %}
+<div class="bg-white p-4 rounded shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">My Bookings</h4>
+        <a href="{% url 'providers_page' %}" class="btn btn-primary btn-sm">Find Providers</a>
+    </div>
+
+    {% if bookings %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Provider</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Requested</th>
+                        <th>Location</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>#{{ booking.id }}</td>
+                        <td>{{ booking.provider.display_name }}</td>
+                        <td>
+                            {% if booking.category %}
+                                {{ booking.category.name }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge
+                                {% if booking.status == 'REQUESTED' %}bg-warning text-dark
+                                {% elif booking.status == 'ACCEPTED' %}bg-primary
+                                {% elif booking.status == 'DECLINED' %}bg-danger
+                                {% elif booking.status == 'COMPLETED' %}bg-success
+                                {% else %}bg-secondary{% endif %}">
+                                {{ booking.status }}
+                            </span>
+                        </td>
+                        <td>{{ booking.requested_at }}</td>
+                        <td>{{ booking.service_location_text|default:"-" }}</td>
+                        <td>{{ booking.description|truncatechars:50 }}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                {% if booking.thread %}
+                                    <a href="{% url 'chat_thread' booking.thread.id %}" class="btn btn-sm btn-outline-secondary">
+                                        Chat
+                                    </a>
+                                {% endif %}
+
+                                {% if booking.status == "ACCEPTED" %}
+                                    <form method="POST" action="{% url 'complete_booking' booking.id %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-success" type="submit">Complete</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if booking.status == "COMPLETED" and not booking.review %}
+                                    <a href="{% url 'create_review' booking.id %}" class="btn btn-sm btn-primary">
+                                        Review
+                                    </a>
+                                {% endif %}
+
+                                <a href="{% url 'provider_reviews' booking.provider.id %}" class="btn btn-sm btn-outline-dark">
+                                    Provider Reviews
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info mb-0">You have no bookings yet.</div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if role == "PROVIDER" %}
+<div class="bg-white p-4 rounded shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="mb-0">Booking Requests</h4>
+    <div class="d-flex gap-2">
+        <a href="{% url 'upload_verification_document' %}" class="btn btn-primary btn-sm">
+            Upload Documents
+        </a>
+        <a href="{% url 'upload_portfolio_item' %}" class="btn btn-outline-primary btn-sm">
+            Upload Portfolio
+        </a>
+    </div>
+</div>
+
+    {% if bookings %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Homeowner</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Requested</th>
+                        <th>Location</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>#{{ booking.id }}</td>
+                        <td>{{ booking.homeowner.full_name }}</td>
+                        <td>
+                            {% if booking.category %}
+                                {{ booking.category.name }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge
+                                {% if booking.status == 'REQUESTED' %}bg-warning text-dark
+                                {% elif booking.status == 'ACCEPTED' %}bg-primary
+                                {% elif booking.status == 'DECLINED' %}bg-danger
+                                {% elif booking.status == 'COMPLETED' %}bg-success
+                                {% else %}bg-secondary{% endif %}">
+                                {{ booking.status }}
+                            </span>
+                        </td>
+                        <td>{{ booking.requested_at }}</td>
+                        <td>{{ booking.service_location_text|default:"-" }}</td>
+                        <td>{{ booking.description|truncatechars:50 }}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                {% if booking.thread %}
+                                    <a href="{% url 'chat_thread' booking.thread.id %}" class="btn btn-sm btn-outline-secondary">
+                                        Chat
+                                    </a>
+                                {% endif %}
+
+                                {% if booking.status == "REQUESTED" %}
+
+                                <form method="POST" action="{% url 'accept_booking' booking.id %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-success" type="submit">Accept</button>
+                                </form>
+
+                                <form method="POST" action="{% url 'decline_booking' booking.id %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-danger" type="submit">Decline</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info mb-0">No booking requests yet.</div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if role == "ADMIN" %}
+<div class="hero-box p-4 mb-4">
+    <h2 class="mb-2">Admin Control Panel</h2>
+    <p class="mb-0">
+        Monitor users, providers, bookings, and verification activity from one place.
+    </p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Total Users</h6>
+            <h2>{{ total_users }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Homeowners</h6>
+            <h2>{{ total_homeowners }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Providers</h6>
+            <h2>{{ total_providers }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Verified Providers</h6>
+            <h2 class="text-success">{{ verified_providers }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Pending Verifications</h6>
+            <h2 class="text-warning">{{ pending_providers }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-box p-4 text-center">
+            <h6>Rejected Providers</h6>
+            <h2 class="text-danger">{{ rejected_providers }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="soft-box p-4 text-center">
+            <h6>Total Bookings</h6>
+            <h2>{{ total_bookings }}</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soft-box p-4 text-center">
+            <h6>Pending</h6>
+            <h2 class="text-warning">{{ pending_bookings }}</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soft-box p-4 text-center">
+            <h6>Accepted</h6>
+            <h2 class="text-primary">{{ accepted_bookings }}</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="soft-box p-4 text-center">
+            <h6>Completed</h6>
+            <h2 class="text-success">{{ completed_bookings }}</h2>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="soft-box p-4">
+    <h4 class="section-title mb-3">Quick Actions</h4>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'admin_verification_list' %}" class="btn btn-primary">
+            Manage Provider Verifications
+        </a>
+        <a href="/admin/" class="btn btn-outline-secondary">
+            Open Django Admin
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-4">
+        <div class="soft-box p-4 h-100">
+            <h4 class="section-title mb-3">Recent Bookings</h4>
+
+            {% if recent_bookings %}
+                <div class="list-group list-group-flush">
+                    {% for booking in recent_bookings %}
+                        <div class="list-group-item px-0">
+                            <strong>Booking #{{ booking.id }}</strong><br>
+                            <span class="muted-small">
+                                {{ booking.homeowner.full_name }} → {{ booking.provider.display_name }}
+                            </span><br>
+                            <span class="badge
+                                {% if booking.status == 'REQUESTED' %}bg-warning text-dark
+                                {% elif booking.status == 'ACCEPTED' %}bg-primary
+                                {% elif booking.status == 'DECLINED' %}bg-danger
+                                {% elif booking.status == 'COMPLETED' %}bg-success
+                                {% else %}bg-secondary{% endif %}">
+                                {{ booking.status }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">No recent bookings.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="soft-box p-4 h-100">
+            <h4 class="section-title mb-3">Recent Reviews</h4>
+
+            {% if recent_reviews %}
+                <div class="list-group list-group-flush">
+                    {% for review in recent_reviews %}
+                        <div class="list-group-item px-0">
+                            <strong>{{ review.provider.display_name }}</strong><br>
+                            <span class="text-warning">{{ review.rating }} ⭐</span><br>
+                            <span class="muted-small">
+                                By {{ review.homeowner.full_name }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">No recent reviews.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="soft-box p-4 h-100">
+            <h4 class="section-title mb-3">Recent Verifications</h4>
+
+            {% if recent_verifications %}
+                <div class="list-group list-group-flush">
+                    {% for item in recent_verifications %}
+                        <div class="list-group-item px-0">
+                            <strong>{{ item.provider.display_name }}</strong><br>
+                            <span class="badge {% if item.decision == 'APPROVED' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ item.decision }}
+                            </span><br>
+                            <span class="muted-small">
+                                By {{ item.admin_user.username }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">No recent verification actions.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

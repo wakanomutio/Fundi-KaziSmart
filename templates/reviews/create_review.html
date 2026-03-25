@@ -1,0 +1,38 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="bg-white p-4 rounded shadow-sm">
+            <h3 class="mb-3">Leave a Review</h3>
+
+            <p>
+                <strong>Booking:</strong> #{{ booking.id }}<br>
+                <strong>Provider:</strong> {{ booking.provider.display_name }}
+            </p>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Rating</label>
+                    {{ form.rating }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Comment</label>
+                    {{ form.comment }}
+                </div>
+
+                <button type="submit" class="btn btn-primary">Submit Review</button>
+            </form>
+
+            {% if form.errors %}
+                <div class="alert alert-danger mt-3">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

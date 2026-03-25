@@ -1,0 +1,110 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="bg-white p-4 rounded shadow-sm">
+            <h3 class="mb-3">Create Account</h3>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    {{ form.username }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    {{ form.email }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    {{ form.full_name }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Role</label>
+                    {{ form.role }}
+                </div>
+
+                <div id="homeowner_fields">
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        {{ form.phone_optional }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        {{ form.address_text }}
+                    </div>
+                </div>
+
+                <div id="provider_fields">
+                    <div class="mb-3">
+                        <label class="form-label">Provider Bio</label>
+                        {{ form.bio }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Provider Type</label>
+                        {{ form.provider_type }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    {{ form.password1 }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Confirm Password</label>
+                    {{ form.password2 }}
+                </div>
+
+                <button type="submit" class="btn btn-primary">Register</button>
+                <a href="/accounts/login/" class="btn btn-outline-secondary">Login</a>
+            </form>
+
+            {% if form.errors %}
+                <div class="alert alert-danger mt-3">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleRoleFields() {
+    const roleField = document.getElementById("id_role");
+    const homeownerFields = document.getElementById("homeowner_fields");
+    const providerFields = document.getElementById("provider_fields");
+
+    if (!roleField) return;
+
+    if (roleField.value === "PROVIDER") {
+        providerFields.style.display = "block";
+        homeownerFields.style.display = "none";
+    } else if (roleField.value === "HOMEOWNER") {
+        providerFields.style.display = "none";
+        homeownerFields.style.display = "block";
+    } else {
+        providerFields.style.display = "none";
+        homeownerFields.style.display = "block";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    const roleField = document.getElementById("id_role");
+    toggleRoleFields();
+
+    if (roleField) {
+        roleField.addEventListener("change", toggleRoleFields);
+    }
+});
+</script>
+{% endblock %}

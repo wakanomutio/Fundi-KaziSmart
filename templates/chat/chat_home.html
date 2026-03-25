@@ -1,0 +1,32 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="soft-box p-4">
+    <h3 class="section-title mb-3">Your Conversations</h3>
+
+    {% if threads %}
+        <div class="list-group">
+            {% for thread in threads %}
+                <a href="{% url 'chat_thread' thread.id %}" class="list-group-item list-group-item-action">
+                    <div class="d-flex justify-content-between">
+                        <strong>Booking #{{ thread.booking.id }}</strong>
+                        <small class="text-muted">{{ thread.created_at }}</small>
+                    </div>
+
+                    {% if request.user.role == "HOMEOWNER" %}
+                        <div class="text-muted">
+                            Provider: {{ thread.provider.display_name }}
+                        </div>
+                    {% elif request.user.role == "PROVIDER" %}
+                        <div class="text-muted">
+                            Homeowner: {{ thread.homeowner.full_name }}
+                        </div>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info mb-0">No conversations yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

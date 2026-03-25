@@ -1,0 +1,212 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+
+<section class="py-4">
+    <div class="p-5 rounded-4 text-white shadow-lg" style="background: linear-gradient(135deg, #0d6efd, #3b82f6);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-light text-primary mb-3 px-3 py-2">Trusted • Verified • Smart Hiring</span>
+                <h1 class="display-4 fw-bold mb-3">Welcome to Fundi KaziSmart</h1>
+                <p class="fs-5 mb-4">
+                    A smart platform that connects homeowners with trusted and verified service providers.
+                    Search nearby fundis, book services, chat securely, and build trust through reviews.
+                </p>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if user.is_authenticated %}
+                        {% if user.role == "HOMEOWNER" %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg px-4">
+                                Dashboard
+                            </a>
+                            <a href="{% url 'providers_page' %}" class="btn btn-warning btn-lg px-4">
+                                Find Providers
+                            </a>
+                        {% elif user.role == "PROVIDER" %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg px-4">
+                                Dashboard
+                            </a>
+                            <a href="{% url 'upload_portfolio_item' %}" class="btn btn-warning btn-lg px-4">
+                                My Portfolio
+                            </a>
+                            <a href="{% url 'upload_verification_document' %}" class="btn btn-outline-light btn-lg px-4">
+                                My Documents
+                            </a>
+                        {% elif user.role == "ADMIN" %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg px-4">
+                                Admin Dashboard
+                            </a>
+                            <a href="{% url 'admin_verification_list' %}" class="btn btn-warning btn-lg px-4">
+                                Manage Verifications
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'register' %}" class="btn btn-light btn-lg px-4">
+                            Create Account
+                        </a>
+                        <a href="{% url 'login' %}" class="btn btn-warning btn-lg px-4">
+                            Login
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="bg-white text-dark rounded-4 p-4 shadow">
+                    <h4 class="fw-bold mb-3">Why choose Fundi KaziSmart?</h4>
+                    <div class="d-flex align-items-start mb-3">
+                        <div class="me-3 fs-4">✅</div>
+                        <div>
+                            <strong>Verified Providers</strong>
+                            <div class="text-muted">Hire providers whose documents can be reviewed and approved.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start mb-3">
+                        <div class="me-3 fs-4">📍</div>
+                        <div>
+                            <strong>Location Based Search</strong>
+                            <div class="text-muted">Find nearby fundis based on category, rating, and distance.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start">
+                        <div class="me-3 fs-4">💬</div>
+                        <div>
+                            <strong>Secure Communication</strong>
+                            <div class="text-muted">Use in-app chat instead of exposing private phone numbers.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-3">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="bg-white p-4 rounded-4 shadow-sm h-100 border-0">
+                <div class="fs-1 mb-3">🔍</div>
+                <h4 class="fw-bold">Search Providers</h4>
+                <p class="text-muted mb-0">
+                    Search for electricians, plumbers, carpenters and other verified service providers near you.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="bg-white p-4 rounded-4 shadow-sm h-100 border-0">
+                <div class="fs-1 mb-3">📅</div>
+                <h4 class="fw-bold">Book Services</h4>
+                <p class="text-muted mb-0">
+                    Create job requests, describe what you need, and connect directly with available providers.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="bg-white p-4 rounded-4 shadow-sm h-100 border-0">
+                <div class="fs-1 mb-3">⭐</div>
+                <h4 class="fw-bold">Build Trust</h4>
+                <p class="text-muted mb-0">
+                    Use ratings, reviews, portfolio items and verification status to choose the right provider.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if user.is_authenticated %}
+<section class="py-3">
+    <div class="row g-4">
+        {% if user.role == "HOMEOWNER" %}
+            <div class="col-md-6">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Your Next Step</h4>
+                    <p class="text-muted">
+                        Browse verified providers, create a booking, and use chat to discuss the job safely.
+                    </p>
+                    <a href="{% url 'providers_page' %}" class="btn btn-primary">Browse Providers</a>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Manage Your Activity</h4>
+                    <p class="text-muted">
+                        Track your bookings, complete jobs, and leave reviews from your dashboard.
+                    </p>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">Open Dashboard</a>
+                </div>
+            </div>
+        {% elif user.role == "PROVIDER" %}
+            <div class="col-md-4">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Complete Your Profile</h4>
+                    <p class="text-muted">
+                        Add profile details and upload a profile photo to build trust.
+                    </p>
+                    <a href="{% url 'edit_profile' %}" class="btn btn-primary">Edit Profile</a>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Upload Documents</h4>
+                    <p class="text-muted">
+                        Submit verification documents so administrators can review your account.
+                    </p>
+                    <a href="{% url 'upload_verification_document' %}" class="btn btn-outline-primary">Documents</a>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Build Your Portfolio</h4>
+                    <p class="text-muted">
+                        Upload photos and videos of past work to attract more homeowners.
+                    </p>
+                    <a href="{% url 'upload_portfolio_item' %}" class="btn btn-outline-primary">Portfolio</a>
+                </div>
+            </div>
+        {% elif user.role == "ADMIN" %}
+            <div class="col-md-6">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Platform Oversight</h4>
+                    <p class="text-muted">
+                        Monitor system activity, bookings, reviews, and provider approvals.
+                    </p>
+                    <a href="{% url 'dashboard' %}" class="btn btn-primary">Open Dashboard</a>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="bg-white p-4 rounded-4 shadow-sm h-100">
+                    <h4 class="fw-bold">Provider Verification</h4>
+                    <p class="text-muted">
+                        Review uploaded documents and approve or reject provider applications.
+                    </p>
+                    <a href="{% url 'admin_verification_list' %}" class="btn btn-outline-primary">Open Verifications</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% else %}
+<section class="py-3">
+    <div class="bg-white p-4 rounded-4 shadow-sm">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h3 class="fw-bold mb-2">Ready to get started?</h3>
+                <p class="text-muted mb-0">
+                    Create an account to hire trusted providers or register as a provider and grow your reputation.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Create Account</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

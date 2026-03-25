@@ -1,0 +1,31 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="soft-box p-4">
+    <h3 class="section-title mb-3">Chat for Booking #{{ thread.booking.id }}</h3>
+
+    <div class="border rounded p-3 mb-3" style="min-height: 300px; max-height: 450px; overflow-y: auto;">
+        {% for message in messages %}
+            <div class="mb-3">
+                <strong>{{ message.sender_user.username }}</strong>
+                <div>{{ message.body }}</div>
+                <small class="text-muted">{{ message.sent_at }}</small>
+            </div>
+        {% empty %}
+            <div class="text-muted">No messages yet.</div>
+        {% endfor %}
+    </div>
+
+    <form method="POST" action="{% url 'send_message' %}">
+        {% csrf_token %}
+        <input type="hidden" name="thread_id" value="{{ thread.id }}">
+
+        <div class="mb-3">
+            <textarea name="body" class="form-control" rows="3" placeholder="Type your message..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Send</button>
+        <a href="{% url 'chat_home' %}" class="btn btn-outline-secondary">Back to Chats</a>
+    </form>
+</div>
+{% endblock %}

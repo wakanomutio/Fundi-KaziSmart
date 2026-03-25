@@ -1,0 +1,57 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="bg-white p-4 rounded shadow-sm">
+    <h3 class="mb-3">Verify Provider</h3>
+
+    <div class="mb-4">
+        <p><strong>Name:</strong> {{ provider.display_name }}</p>
+        <p><strong>Type:</strong> {{ provider.provider_type }}</p>
+        <p><strong>Bio:</strong> {{ provider.bio|default:"No bio provided." }}</p>
+        <p><strong>Status:</strong> {{ provider.status }}</p>
+    </div>
+
+    <h5>Uploaded Documents</h5>
+
+    {% if documents %}
+        <ul class="list-group mb-4">
+            {% for doc in documents %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ doc.doc_type }}</strong><br>
+                        <small class="text-muted">Uploaded: {{ doc.uploaded_at }}</small>
+                    </div>
+                    <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                        View Document
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="alert alert-warning">
+            No documents uploaded.
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label">Admin Notes</label>
+            <textarea name="notes" class="form-control" rows="4" placeholder="Enter review notes here"></textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" name="decision" value="APPROVED" class="btn btn-success">
+                Approve
+            </button>
+            <button type="submit" name="decision" value="REJECTED" class="btn btn-danger">
+                Reject
+            </button>
+            <a href="{% url 'admin_verification_list' %}" class="btn btn-outline-secondary">
+                Back
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

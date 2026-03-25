@@ -1,0 +1,228 @@
+{% extends "partials/base.html" %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="bg-white p-3 rounded shadow-sm">
+      <h5>Search Filters</h5>
+
+      <label class="form-label">Category</label>
+      <select id="category" class="form-select">
+        <option value="">All</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}">{{ c.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="form-label mt-3">Minimum Rating</label>
+      <select id="min_rating" class="form-select">
+        <option value="0">Any</option>
+        <option value="3">3+</option>
+        <option value="4">4+</option>
+      </select>
+
+      <button id="btnLocate" class="btn btn-outline-primary w-100 mt-3">Use My Location</button>
+      <small class="text-muted d-block mt-2" id="locStatus">Location: not set</small>
+
+      <button id="btnSearch" class="btn btn-primary w-100 mt-3">Search</button>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="bg-white p-3 rounded shadow-sm">
+      <h5>Results</h5>
+
+      <div id="map" class="rounded mb-3" style="height: 350px;"></div>
+
+      <div id="results" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Booking Modal -->
+<div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="POST" action="{% url 'create_booking' %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title">Create Booking</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="provider_id" id="provider_id">
+        <input type="hidden" name="category_id" id="category_id_hidden">
+        <input type="hidden" name="lat" id="lat">
+        <input type="hidden" name="lng" id="lng">
+
+        <label class="form-label">Location description</label>
+        <input class="form-control" name="location_text" placeholder="e.g. Roysambu, TRM Drive...">
+
+        <label class="form-label mt-2">Job description</label>
+        <textarea class="form-control" name="description" rows="3" required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Send Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+let currentLat = null;
+let currentLng = null;
+let map = null;
+let markersLayer = null;
+
+function initMap() {
+  if (map) return;
+
+  map = L.map('map').setView([-1.286389, 36.817223], 12); // Nairobi default
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  markersLayer = L.layerGroup().addTo(map);
+}
+
+function getStars(rating) {
+  const safeRating = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  const fullStars = "⭐".repeat(safeRating);
+  const emptyStars = "☆".repeat(5 - safeRating);
+  return fullStars + emptyStars;
+}
+
+function renderMap(items) {
+  initMap();
+  markersLayer.clearLayers();
+
+  let bounds = [];
+
+  items.forEach(p => {
+    if (p.latitude !== null && p.longitude !== null) {
+      const marker = L.marker([p.latitude, p.longitude]).addTo(markersLayer);
+
+      marker.bindPopup(`
+        <strong>${p.name}</strong><br>
+        ${getStars(p.avg_rating)} (${p.rating_count})<br>
+        <a href="/providers/${p.id}/">View Profile</a>
+      `);
+
+      bounds.push([p.latitude, p.longitude]);
+    }
+  });
+
+  if (currentLat !== null && currentLng !== null) {
+    const userMarker = L.marker([currentLat, currentLng]).addTo(markersLayer);
+    userMarker.bindPopup("<strong>Your Location</strong>");
+    bounds.push([currentLat, currentLng]);
+  }
+
+  if (bounds.length > 0) {
+    map.fitBounds(bounds, { padding: [30, 30] });
+  }
+}
+
+function renderProviders(items) {
+  const el = document.getElementById("results");
+
+  if (!items.length) {
+    el.innerHTML = `<div class="alert alert-warning">No providers found.</div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(p => `
+  <div class="provider-card p-3 mb-3">
+    ${p.profile_photo
+      ? `<img src="${p.profile_photo}" alt="${p.name}" class="img-fluid rounded mb-3" style="height:180px; width:100%; object-fit:cover;">`
+      : `<div class="bg-light border rounded mb-3 d-flex align-items-center justify-content-center" style="height:180px;">
+           <span class="text-muted">No photo</span>
+         </div>`
+    }
+
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div>
+        <strong>${p.name}</strong>
+        <div class="text-muted small mt-1">
+          ${p.distance_km !== null && p.distance_km !== undefined ? `${p.distance_km.toFixed(1)} km away` : 'Distance not available'}
+        </div>
+      </div>
+      <span class="badge bg-success">
+        ${getStars(p.avg_rating)} (${p.rating_count})
+      </span>
+    </div>
+
+    <p class="mt-2 mb-3">${p.bio || "No bio available."}</p>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="/providers/${p.id}/" class="btn btn-sm btn-outline-dark">View Profile</a>
+      <a href="/reviews/provider/${p.id}/" class="btn btn-sm btn-outline-secondary">View Reviews</a>
+      <button class="btn btn-sm btn-primary" onclick="openBooking(${p.id})">Book</button>
+    </div>
+  </div>
+`).join("");
+}
+
+function openBooking(providerId) {
+  document.getElementById("provider_id").value = providerId;
+  document.getElementById("category_id_hidden").value = document.getElementById("category").value;
+  document.getElementById("lat").value = currentLat || "";
+  document.getElementById("lng").value = currentLng || "";
+
+  const modal = new bootstrap.Modal(document.getElementById("bookModal"));
+  modal.show();
+}
+
+async function searchProviders() {
+  const categoryId = document.getElementById("category").value;
+  const minRating = document.getElementById("min_rating").value;
+
+  const params = new URLSearchParams();
+  if (categoryId) params.append("category_id", categoryId);
+  params.append("min_rating", minRating);
+
+  if (currentLat !== null && currentLng !== null) {
+    params.append("lat", currentLat);
+    params.append("lng", currentLng);
+  }
+
+  try {
+    const res = await fetch(`/api/providers/search/?${params.toString()}`);
+    const data = await res.json();
+    renderProviders(data.providers || []);
+    renderMap(data.providers || []);
+  } catch (error) {
+    document.getElementById("results").innerHTML =
+      `<div class="alert alert-danger">Failed to load providers. Please try again.</div>`;
+  }
+}
+
+document.getElementById("btnSearch").addEventListener("click", searchProviders);
+
+document.getElementById("btnLocate").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    document.getElementById("locStatus").innerText = "Geolocation not supported";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition((pos) => {
+    currentLat = pos.coords.latitude;
+    currentLng = pos.coords.longitude;
+    document.getElementById("locStatus").innerText =
+      `Location set: ${currentLat.toFixed(4)}, ${currentLng.toFixed(4)}`;
+
+    searchProviders();
+  }, () => {
+    document.getElementById("locStatus").innerText = "Location denied";
+  });
+});
+
+  document.addEventListener("DOMContentLoaded", function () {
+  searchProviders();
+});
+</script>
+{% endblock %}

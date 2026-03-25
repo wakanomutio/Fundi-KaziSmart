@@ -1,0 +1,38 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="bg-white p-4 rounded shadow-sm">
+            <h3 class="mb-3">Book {{ provider.display_name }}</h3>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select name="category_id" class="form-select">
+                        <option value="">Select category</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Location description</label>
+                    <input type="text" name="location_text" class="form-control" placeholder="e.g. Roysambu, TRM Drive">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Job description</label>
+                    <textarea name="description" class="form-control" rows="4" required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Create Booking</button>
+                <a href="{% url 'provider_profile' provider.id %}" class="btn btn-outline-secondary">Back</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

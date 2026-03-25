@@ -1,0 +1,27 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="bg-white p-4 rounded shadow-sm">
+    <h3 class="mb-3">Reviews for {{ provider.display_name }}</h3>
+
+    <p class="text-muted">
+        Average Rating: {{ provider.avg_rating|floatformat:1 }} ⭐
+        ({{ provider.rating_count }} review{{ provider.rating_count|pluralize }})
+    </p>
+
+    <hr>
+
+    {% for review in reviews %}
+        <div class="mb-4">
+            <h5>{{ review.rating }} ⭐</h5>
+            <p class="mb-1">{{ review.comment }}</p>
+            <small class="text-muted">
+                By {{ review.homeowner.full_name }} on {{ review.created_at }}
+            </small>
+        </div>
+        <hr>
+    {% empty %}
+        <p>No reviews yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

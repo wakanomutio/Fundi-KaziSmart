@@ -1,0 +1,78 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="soft-box p-4">
+            <h3 class="section-title mb-3">Edit Profile</h3>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {{ form.non_field_errors }}
+
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                {% if user.role == "PROVIDER" %}
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-outline-primary" id="btnUseProviderLocation">
+                            Use My Current Location
+                        </button>
+                        <small class="d-block text-muted mt-2" id="providerLocStatus">
+                            Location not captured yet.
+                        </small>
+                    </div>
+                {% endif %}
+
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if user.role == "PROVIDER" %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("btnUseProviderLocation");
+    const status = document.getElementById("providerLocStatus");
+    const latField = document.getElementById("id_base_latitude");
+    const lngField = document.getElementById("id_base_longitude");
+
+    if (!btn || !latField || !lngField) return;
+
+    btn.addEventListener("click", function () {
+        if (!navigator.geolocation) {
+            status.innerText = "Geolocation is not supported by this browser.";
+            return;
+        }
+
+        status.innerText = "Getting your location...";
+
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                latField.value = pos.coords.latitude;
+                lngField.value = pos.coords.longitude;
+                status.innerText = `Location captured: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+            },
+            function () {
+                status.innerText = "Unable to get location. Please allow location access.";
+            }
+        );
+    });
+});
+</script>
+{% endif %}
+{% endblock %}
