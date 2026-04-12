@@ -105,7 +105,7 @@
                 {% for review in reviews %}
                     <div class="border-bottom pb-3 mb-3">
                         <p class="mb-1">
-                            <strong>{{ review.homeowner.full_name }}</strong>
+                            <strong>{{ review.homeowner.user.username }}</strong>
                             <span class="text-warning">{{ review.rating }} ⭐</span>
                         </p>
                         <p class="mb-1">{{ review.comment|default:"No comment provided." }}</p>

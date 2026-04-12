@@ -16,7 +16,7 @@
             <h5>{{ review.rating }} ⭐</h5>
             <p class="mb-1">{{ review.comment }}</p>
             <small class="text-muted">
-                By {{ review.homeowner.full_name }} on {{ review.created_at }}
+                By {{ review.homeowner.user.username }} on {{ review.created_at }}
             </small>
         </div>
         <hr>

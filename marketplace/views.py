@@ -8,6 +8,7 @@ from .models import VerificationDocument, VerificationReview
 from accounts.models import User, ProviderProfile
 from .models import Category, Booking, ProviderSkill, PortfolioItem
 from audits.services import log_action
+from audits.models import Notification
 from messaging.models import MessageThread
 from .forms import VerificationDocumentForm, ProviderSkillForm, PortfolioItemForm
 from reviews.models import Review
@@ -85,6 +86,11 @@ def create_booking(request):
         provider = get_object_or_404(ProviderProfile, id=provider_id)
         homeowner = request.user.homeowner_profile
 
+        print("DEBUG provider profile id:", provider.id)
+        print("DEBUG provider username:", provider.user.username)
+        print("DEBUG provider user id:", provider.user.id)
+        print("DEBUG homeowner username:", request.user.username)
+
         booking = Booking.objects.create(
             homeowner=homeowner,
             provider=provider,
@@ -100,7 +106,12 @@ def create_booking(request):
 
         log_action(booking, "CREATED", actor_user=request.user)
 
-        return redirect("providers_page")
+        Notification.objects.create(
+            user=provider.user,
+            title="New Booking Request",
+            message=f"You have received a new booking request from {request.user.username}."
+        )
+        print("DEBUG provider notification created successfully")
 
     return redirect("providers_page")
 
@@ -114,6 +125,12 @@ def accept_booking(request, booking_id):
     booking.status = Booking.Status.ACCEPTED
     booking.save(update_fields=["status"])
     log_action(booking, "ACCEPTED", actor_user=request.user)
+
+    Notification.objects.create(
+        user=booking.homeowner.user,
+        title="Booking Accepted",
+        message=f"Your booking #{booking.id} was accepted by {booking.provider.display_name}."
+    )
     return redirect("dashboard")
 
 @login_required
@@ -126,6 +143,12 @@ def decline_booking(request, booking_id):
     booking.status = Booking.Status.DECLINED
     booking.save(update_fields=["status"])
     log_action(booking, "DECLINED", actor_user=request.user)
+    
+    Notification.objects.create(
+        user=booking.homeowner.user,
+        title="Booking Declined",
+        message=f"Your booking #{booking.id} was declined by {booking.provider.display_name}."
+    )
     return redirect("dashboard")
 
 @login_required
@@ -148,6 +171,12 @@ def complete_booking(request, booking_id):
     booking.save(update_fields=["status"])
 
     log_action(booking, "COMPLETED", actor_user=request.user)
+
+    Notification.objects.create(
+        user=booking.provider.user,
+        title="Booking Completed",
+        message=f"Booking #{booking.id} was marked as completed by {booking.homeowner.full_name}."
+    )
 
     return redirect("create_review", booking_id=booking.id)
 
@@ -272,6 +301,12 @@ def admin_verify_provider(request, provider_id):
             admin_user=request.user,
             decision=decision,
             notes=notes
+        )
+
+        Notification.objects.create(
+            user=provider.user,
+            title="Verification Update",
+            message=f"Your provider verification was {decision.lower()}."
         )
 
         return redirect("admin_verification_list")
@@ -410,10 +445,15 @@ def book_provider(request, provider_id):
         status=ProviderProfile.Status.VERIFIED
     )
 
-    categories = Category.objects.all()
+    category_id = request.GET.get("category_id") or request.POST.get("category_id")
+    selected_category_name = None
+
+    if category_id:
+        category = Category.objects.filter(id=category_id).first()
+        if category:
+            selected_category_name = category.name
 
     if request.method == "POST":
-        category_id = request.POST.get("category_id")
         description = request.POST.get("description")
         lat = request.POST.get("lat") or None
         lng = request.POST.get("lng") or None
@@ -437,11 +477,18 @@ def book_provider(request, provider_id):
 
         log_action(booking, "CREATED", actor_user=request.user)
 
+        Notification.objects.create(
+            user=provider.user,
+            title="New Booking Request",
+            message=f"You have received a new booking request from {request.user.username}."
+        )
+
         return redirect("dashboard")
 
     return render(request, "marketplace/book_provider.html", {
         "provider": provider,
-        "categories": categories,
+        "category_id": category_id,
+        "selected_category_name": selected_category_name,
     })
 
 @login_required

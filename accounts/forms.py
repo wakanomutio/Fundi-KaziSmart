@@ -4,6 +4,7 @@ from .models import User, HomeownerProfile, ProviderProfile
 
 
 class RegisterForm(UserCreationForm):
+    username = forms.CharField(label="Preferred Username")
     full_name = forms.CharField(max_length=120)
 
     role = forms.ChoiceField(
