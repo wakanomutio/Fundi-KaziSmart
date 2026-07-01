@@ -64,6 +64,8 @@ class Booking(models.Model):
     class Status(models.TextChoices):
         REQUESTED = "REQUESTED", "Requested"
         ACCEPTED = "ACCEPTED", "Accepted"
+        ON_THE_WAY = "ON_THE_WAY", "On the Way"
+        ARRIVED = "ARRIVED", "Arrived"
         DECLINED = "DECLINED", "Declined"
         COMPLETED = "COMPLETED", "Completed"
         CANCELLED = "CANCELLED", "Cancelled"

@@ -1,0 +1,217 @@
+{% extends "partials/base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Tracking {{ provider.display_name }}</h2>
+
+    <div class="alert alert-info">
+        <strong>Status:</strong> <span id="statusText">Fundi is on the way</span><br>
+        <strong>Distance:</strong> <span id="distanceText">Calculating...</span><br>
+        <strong>Estimated Arrival:</strong> <span id="etaText">Calculating...</span><br>
+        <strong>Current Speed:</strong> <span id="speedText">Calculating...</span>
+    </div>
+
+    <div id="map" style="height: 500px; width: 100%; border-radius: 12px;"></div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+    #map {
+        height: 500px;
+        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .pulse-marker {
+        width: 22px;
+        height: 22px;
+        background: #00ff88;
+        border-radius: 50%;
+        box-shadow: 0 0 0 rgba(0, 255, 136, 0.7);
+        animation: pulse 1.5s infinite;
+        border: 3px solid white;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7);
+        }
+        70% {
+            box-shadow: 0 0 0 18px rgba(0, 255, 136, 0);
+        }
+        100% {
+            box-shadow: 0 0 0 0 rgba(0, 255, 136, 0);
+        }
+    }
+
+    .fundi-icon {
+    font-size: 28px;
+    background: white;
+    color: #111;
+    border-radius: 50%;
+    padding: 8px;
+    border: 3px solid #0d6efd;
+    box-shadow: 0 0 15px rgba(13, 110, 253, 0.8);
+}
+</style>
+
+<script>
+    const providerId = "{{ provider.id }}";
+
+    const clientLat = parseFloat("{{ booking.service_latitude|default:'-1.286389' }}");
+    const clientLng = parseFloat("{{ booking.service_longitude|default:'36.817223' }}");
+
+    let map = L.map('map').setView([clientLat, clientLng], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'OpenStreetMap'
+    }).addTo(map);
+
+    const fundiIcon = L.divIcon({
+        className: '',
+        html: '<div class="fundi-icon">🛵</div>',
+        iconSize: [45, 45],
+        iconAnchor: [22, 22]
+    });
+
+    const clientIcon = L.divIcon({
+        className: '',
+        html: '<div class="pulse-marker"></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+    });
+
+    let clientMarker = L.marker([clientLat, clientLng], { icon: clientIcon })
+        .addTo(map)
+        .bindPopup("Client/Home Location");
+
+    let fundiMarker = null;
+    let routeLine = null;
+
+    let previousLat = null;
+    let previousLng = null;
+    let previousTime = null;
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) *
+            Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function animateMarker(marker, newLatLng) {
+        const oldLatLng = marker.getLatLng();
+
+        const steps = 30;
+        let step = 0;
+
+        const latStep = (newLatLng.lat - oldLatLng.lat) / steps;
+        const lngStep = (newLatLng.lng - oldLatLng.lng) / steps;
+
+        const interval = setInterval(() => {
+            step++;
+
+            const lat = oldLatLng.lat + latStep * step;
+            const lng = oldLatLng.lng + lngStep * step;
+
+            marker.setLatLng([lat, lng]);
+
+            if (step >= steps) {
+                clearInterval(interval);
+            }
+        }, 30);
+    }
+
+    function loadFundiLocation() {
+        fetch(`/accounts/fundi-location/${providerId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.latitude && data.longitude) {
+                    const lat = parseFloat(data.latitude);
+                    const lng = parseFloat(data.longitude);
+                    const now = new Date();
+
+                    const newLatLng = L.latLng(lat, lng);
+
+                    if (fundiMarker === null) {
+                        fundiMarker = L.marker(newLatLng, { icon: fundiIcon })
+                            .addTo(map)
+                            .bindPopup("{{ provider.display_name }} is here");
+                    } else {
+                        animateMarker(fundiMarker, newLatLng);
+                    }
+
+                    if (routeLine !== null) {
+                        map.removeLayer(routeLine);
+                    }
+
+                    routeLine = L.polyline(
+                        [
+                            [lat, lng],
+                            [clientLat, clientLng]
+                        ],
+                        {
+                            weight: 5,
+                            opacity: 0.9,
+                            dashArray: '8, 10'
+                        }
+                    ).addTo(map);
+
+                    map.fitBounds([
+                        [lat, lng],
+                        [clientLat, clientLng]
+                    ], {
+                        padding: [50, 50]
+                    });
+
+                    const distance = calculateDistance(lat, lng, clientLat, clientLng);
+
+                    document.getElementById("distanceText").innerText =
+                        distance.toFixed(2) + " km away";
+
+                    const averageSpeed = 30;
+                    const etaMinutes = Math.max(1, Math.round((distance / averageSpeed) * 60));
+
+                    document.getElementById("etaText").innerText =
+                        etaMinutes + " minutes";
+
+                    if (distance <= 0.1) {
+                        document.getElementById("statusText").innerText = "Fundi has arrived";
+                    } else {
+                        document.getElementById("statusText").innerText = "Fundi is on the way";
+                    }
+
+                    if (previousLat !== null && previousLng !== null && previousTime !== null) {
+                        const movedDistance = calculateDistance(previousLat, previousLng, lat, lng);
+                        const timeDiffHours = (now - previousTime) / (1000 * 60 * 60);
+                        const speed = movedDistance / timeDiffHours;
+
+                        document.getElementById("speedText").innerText =
+                            speed.toFixed(1) + " km/h";
+                    } else {
+                        document.getElementById("speedText").innerText = "Waiting for movement...";
+                    }
+
+                    previousLat = lat;
+                    previousLng = lng;
+                    previousTime = now;
+                }
+            });
+    }
+
+    loadFundiLocation();
+    setInterval(loadFundiLocation, 5000);
+</script>
+{% endblock %}

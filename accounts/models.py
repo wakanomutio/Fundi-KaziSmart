@@ -47,5 +47,9 @@ class ProviderProfile(models.Model):
 
     updated_at = models.DateTimeField(auto_now=True)
 
+    current_latitude = models.FloatField(null=True, blank=True)
+    current_longitude = models.FloatField(null=True, blank=True)
+    last_location_update = models.DateTimeField(null=True, blank=True)
+
     def __str__(self):
         return self.display_name

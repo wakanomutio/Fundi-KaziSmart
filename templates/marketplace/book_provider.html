@@ -6,32 +6,84 @@
         <div class="bg-white p-4 rounded shadow-sm">
             <h3 class="mb-3">Book {{ provider.display_name }}</h3>
 
+            <div id="locationStatus" class="alert alert-info">
+                Detecting your location...
+            </div>
+
             <form method="POST">
                 {% csrf_token %}
 
-                <input type="hidden" name="category_id" value="{{ category_id|default:'' }}">
+                <input type="hidden" name="category_id" value="{{ category_id }}">
+                <input type="hidden" name="lat" id="lat">
+                <input type="hidden" name="lng" id="lng">
 
-                {% if selected_category_name %}
-                    <div class="mb-3">
-                        <label class="form-label">Selected Category</label>
-                        <input type="text" class="form-control" value="{{ selected_category_name }}" readonly>
-                    </div>
-                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label">Selected Category</label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        value="{{ selected_category_name }}"
+                        readonly
+                    >
+                </div>
 
                 <div class="mb-3">
                     <label class="form-label">Location description</label>
-                    <input type="text" name="location_text" class="form-control" placeholder="e.g. Roysambu, TRM Drive">
+                    <input
+                        type="text"
+                        name="location_text"
+                        class="form-control"
+                        placeholder="e.g. Roysambu, TRM Drive"
+                        required
+                    >
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Job description</label>
-                    <textarea name="description" class="form-control" rows="4" required></textarea>
+                    <textarea
+                        name="description"
+                        class="form-control"
+                        rows="4"
+                        required
+                    ></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary">Create Booking</button>
-                <a href="{% url 'provider_profile' provider.id %}" class="btn btn-outline-secondary">Back</a>
+                <button type="submit" class="btn btn-primary">
+                    Create Booking
+                </button>
+
+                <a href="{% url 'provider_profile' provider.id %}" class="btn btn-outline-secondary">
+                    Back
+                </a>
             </form>
         </div>
     </div>
 </div>
+
+<script>
+const locationStatus = document.getElementById("locationStatus");
+
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            document.getElementById("lat").value = position.coords.latitude;
+            document.getElementById("lng").value = position.coords.longitude;
+
+            locationStatus.className = "alert alert-success";
+            locationStatus.innerText = "Location detected successfully.";
+        },
+        function(error) {
+            locationStatus.className = "alert alert-warning";
+            locationStatus.innerText = "Location could not be detected. Please allow location access or enter location description.";
+        },
+        {
+            enableHighAccuracy: true
+        }
+    );
+} else {
+    locationStatus.className = "alert alert-danger";
+    locationStatus.innerText = "Your browser does not support location detection.";
+}
+</script>
 {% endblock %}

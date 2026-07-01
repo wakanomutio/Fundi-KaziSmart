@@ -42,15 +42,27 @@
         </div>
 
         <div class="d-flex gap-2">
-            <button type="submit" name="decision" value="APPROVED" class="btn btn-success">
+
+            <input type="hidden" name="decision" id="decisionField">
+
+            <button
+                type="submit"
+                class="btn btn-success"
+                onclick="document.getElementById('decisionField').value='APPROVED';">
                 Approve
             </button>
-            <button type="submit" name="decision" value="REJECTED" class="btn btn-danger">
+
+            <button
+                type="submit"
+                class="btn btn-danger"
+                onclick="document.getElementById('decisionField').value='REJECTED';">
                 Reject
             </button>
+
             <a href="{% url 'admin_verification_list' %}" class="btn btn-outline-secondary">
                 Back
             </a>
+
         </div>
     </form>
 </div>
